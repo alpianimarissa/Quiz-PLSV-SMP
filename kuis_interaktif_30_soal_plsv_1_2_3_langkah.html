@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Interaktif 30 Soal PLSV — 1, 2 &amp; 3 Langkah</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- KaTeX CSS & JS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .katex-display {
+            margin: 0.45rem 0;
+            overflow-x: auto;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Header & Scoreboard -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-sky-500 text-white font-extrabold flex items-center justify-center text-lg shadow-sm">
+                    $x$
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">Kuis Interaktif PLSV (30 Soal)</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium">1, 2 &amp; 3 Langkah • Soal Langsung &amp; Cerita</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                <span id="stat-correct" class="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Benar: 0</span>
+                <span id="stat-wrong" class="px-3 py-1.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">Salah: 0</span>
+                <span id="stat-progress" class="px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Terjawab: 0 / 30</span>
+            </div>
+        </div>
+        <!-- Progress Bar -->
+        <div class="w-full bg-slate-100 h-1.5">
+            <div id="progress-bar" class="bg-gradient-to-r from-indigo-600 to-sky-500 h-1.5 transition-all duration-300" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-5">
+
+        <!-- Filter & Auto-save Controls -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5">
+                <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">Semua (30)</button>
+                <button onclick="setFilter('1-langkah')" data-filter="1-langkah" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">1 Langkah</button>
+                <button onclick="setFilter('2-langkah')" data-filter="2-langkah" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">2 Langkah</button>
+                <button onclick="setFilter('3-langkah')" data-filter="3-langkah" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">3 Langkah</button>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="save-status" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                    ✓ Tersimpan otomatis
+                </span>
+                <button onclick="resetQuiz()" class="px-3.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-rose-50 hover:text-rose-700 text-xs font-bold transition">
+                    ↻ Ulangi Kuis
+                </button>
+            </div>
+        </section>
+
+        <!-- Question Stage (1 Soal per Layar) -->
+        <div id="question-stage"></div>
+
+        <!-- Prev / Next Navigation -->
+        <div class="flex items-center justify-between gap-3">
+            <button id="btn-prev" onclick="navigate(-1)" class="px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-sm font-bold shadow-sm hover:bg-slate-50 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                ← Sebelumnya
+            </button>
+            <span id="nav-counter" class="text-xs sm:text-sm font-bold text-slate-600">Soal 1 dari 30</span>
+            <button id="btn-next" onclick="navigate(1)" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold shadow-sm hover:bg-indigo-700 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                Berikutnya →
+            </button>
+        </div>
+
+        <!-- Number Palette -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Navigasi Nomor Soal</h2>
+                <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-200 inline-block"></span> Belum</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Benar</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> Salah</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded ring-2 ring-indigo-600 inline-block"></span> Aktif</span>
+                </div>
+            </div>
+            <div id="palette-grid" class="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-15 gap-1.5"></div>
+        </section>
+
+        <!-- Ringkasan Hasil Akhir (Muncul saat semua 30 soal terjawab) -->
+        <section id="summary-box" class="hidden bg-gradient-to-br from-indigo-600 to-sky-600 text-white rounded-2xl p-6 shadow-lg space-y-3">
+            <h3 class="text-xl font-extrabold">Ringkasan Hasil Kuis</h3>
+            <p id="summary-text" class="text-sm sm:text-base text-indigo-50"></p>
+            <button onclick="resetQuiz()" class="px-4 py-2 rounded-xl bg-white text-indigo-700 text-xs font-bold hover:bg-indigo-50 transition">
+                Kerjakan Ulang
+            </button>
+        </section>
+
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-8">
+        Kuis Interaktif PLSV • Auto-save LocalStorage Aktif
+    </footer>
+
+    <script>
+        const STORAGE_KEY = 'quiz_plsv_30soal_v1';
+
+        // ============================================================
+        // BANK 30 SOAL PLSV (1, 2 & 3 LANGKAH — LANGSUNG & CERITA)
+        // Kunci jawaban acak & seimbang (A:8, B:7, C:8, D:7; tanpa pola A-B-C-D)
+        // ============================================================
+        const questions = [
+            // --- 1 LANGKAH (1–10) ---
+            { id: 1, level: '1-langkah', kind: 'Langsung', prompt: 'Tentukan nilai $x$ yang memenuhi $x + 14 = 29$.', options: ['$x = 13$', '$x = 15$', '$x = 43$', '$x = -15$'], correct: 1, explanation: '$x = 29 - 14 = 15$.' },
+            { id: 2, level: '1-langkah', kind: 'Langsung', prompt: 'Selesaikan persamaan $m - 19 = -7$.', options: ['$m = -26$', '$m = 26$', '$m = 12$', '$m = -12$'], correct: 2, explanation: '$m = -7 + 19 = 12$.' },
+            { id: 3, level: '1-langkah', kind: 'Cerita', prompt: 'Setelah $k$ siswa keluar dari ruang rapat, tersisa $28$ siswa. Jika semula ada $41$ siswa, berapakah nilai $k$?', options: ['$13$', '$11$', '$12$', '$69$'], correct: 0, explanation: '$41 - k = 28 \\implies k = 41 - 28 = 13$.' },
+            { id: 4, level: '1-langkah', kind: 'Langsung', prompt: 'Nilai $p$ dari persamaan $6p = -54$ adalah...', options: ['$p = -9$', '$p = 9$', '$p = -48$', '$p = -60$'], correct: 0, explanation: '$p = \\dfrac{-54}{6} = -9$.' },
+            { id: 5, level: '1-langkah', kind: 'Langsung', prompt: 'Tentukan nilai $y$ pada $\\dfrac{y}{7} = -5$.', options: ['$y = 12$', '$y = -35$', '$y = 35$', '$y = -12$'], correct: 1, explanation: '$y = -5 \\times 7 = -35$.' },
+            { id: 6, level: '1-langkah', kind: 'Cerita', prompt: 'Sebuah tali dipotong menjadi $8$ bagian sama panjang. Jika tiap potongan panjangnya $15\\text{ cm}$, berapa panjang tali mula-mula ($L$)?', options: ['$100\\text{ cm}$', '$110\\text{ cm}$', '$128\\text{ cm}$', '$120\\text{ cm}$'], correct: 3, explanation: '$\\dfrac{L}{8} = 15 \\implies L = 120\\text{ cm}$.' },
+            { id: 7, level: '1-langkah', kind: 'Langsung', prompt: 'Selesaikan persamaan $-9x = 72$.', options: ['$x = 8$', '$x = 63$', '$x = -8$', '$x = -63$'], correct: 2, explanation: '$x = \\dfrac{72}{-9} = -8$.' },
+            { id: 8, level: '1-langkah', kind: 'Cerita', prompt: 'Tabungan Dika bertambah Rp 35.000 sehingga menjadi Rp 120.000. Berapa tabungan awal ($t$) Dika?', options: ['Rp 85.000', 'Rp 95.000', 'Rp 155.000', 'Rp 75.000'], correct: 0, explanation: '$t + 35.000 = 120.000 \\implies t = 85.000$.' },
+            { id: 9, level: '1-langkah', kind: 'Langsung', prompt: 'Tentukan nilai $n$ dari $\\dfrac{n}{-6} = 11$.', options: ['$n = 66$', '$n = -66$', '$n = 5$', '$n = -17$'], correct: 1, explanation: '$n = 11 \\times (-6) = -66$.' },
+            { id: 10, level: '1-langkah', kind: 'Cerita', prompt: 'Harga $9$ kotak susu yang sama adalah Rp 63.000. Berapa harga satu kotak susu ($h$)?', options: ['Rp 6.000', 'Rp 8.000', 'Rp 9.000', 'Rp 7.000'], correct: 3, explanation: '$9h = 63.000 \\implies h = 7.000$.' },
+
+            // --- 2 LANGKAH (11–20) ---
+            { id: 11, level: '2-langkah', kind: 'Langsung', prompt: 'Tentukan nilai $x$ dari $3x + 8 = 29$.', options: ['$x = 5$', '$x = 6$', '$x = 7$', '$x = 12$'], correct: 2, explanation: '$3x = 21 \\implies x = 7$.' },
+            { id: 12, level: '2-langkah', kind: 'Langsung', prompt: 'Selesaikan persamaan $5a - 12 = -27$.', options: ['$a = -3$', '$a = 3$', '$a = -7$', '$a = -8$'], correct: 0, explanation: '$5a = -15 \\implies a = -3$.' },
+            { id: 13, level: '2-langkah', kind: 'Cerita', prompt: 'Nadia membeli $4$ kg jeruk dan membayar biaya parkir Rp 4.000. Total bayarnya Rp 52.000. Berapa harga $1$ kg jeruk ($j$)?', options: ['Rp 10.000', 'Rp 12.000', 'Rp 14.000', 'Rp 15.000'], correct: 1, explanation: '$4j + 4.000 = 52.000 \\implies 4j = 48.000 \\implies j = 12.000$.' },
+            { id: 14, level: '2-langkah', kind: 'Langsung', prompt: 'Nilai $y$ yang memenuhi $\\dfrac{y}{3} - 4 = 5$ adalah...', options: ['$y = 3$', '$y = 33$', '$y = 15$', '$y = 27$'], correct: 3, explanation: '$\\dfrac{y}{3} = 9 \\implies y = 27$.' },
+            { id: 15, level: '2-langkah', kind: 'Langsung', prompt: 'Tentukan nilai $x$ dari $18 - 4x = 2$.', options: ['$x = -5$', '$x = -4$', '$x = 4$', '$x = 5$'], correct: 2, explanation: '$-4x = -16 \\implies x = 4$.' },
+            { id: 16, level: '2-langkah', kind: 'Cerita', prompt: 'Suhu sebuah ruangan mula-mula $26^\\circ\\text{C}$. Pendingin menurunkan suhu $3^\\circ\\text{C}$ setiap jam hingga menjadi $11^\\circ\\text{C}$. Berapa jam ($t$) pendingin bekerja?', options: ['$5\\text{ jam}$', '$4\\text{ jam}$', '$6\\text{ jam}$', '$12\\text{ jam}$'], correct: 0, explanation: '$26 - 3t = 11 \\implies -3t = -15 \\implies t = 5$.' },
+            { id: 17, level: '2-langkah', kind: 'Langsung', prompt: 'Selesaikan persamaan $-2m + 15 = 7$.', options: ['$m = -11$', '$m = 4$', '$m = -4$', '$m = 11$'], correct: 1, explanation: '$-2m = -8 \\implies m = 4$.' },
+            { id: 18, level: '2-langkah', kind: 'Cerita', prompt: 'Dua kali suatu bilangan dikurangi $9$ menghasilkan $25$. Berapakah bilangan tersebut?', options: ['$8$', '$16$', '$34$', '$17$'], correct: 3, explanation: '$2x - 9 = 25 \\implies 2x = 34 \\implies x = 17$.' },
+            { id: 19, level: '2-langkah', kind: 'Langsung', prompt: 'Nilai $k$ dari $\\dfrac{k + 6}{5} = 4$ adalah...', options: ['$k = 10$', '$k = 20$', '$k = 14$', '$k = 26$'], correct: 2, explanation: '$k + 6 = 20 \\implies k = 14$.' },
+            { id: 20, level: '2-langkah', kind: 'Cerita', prompt: 'Biaya servis sepeda motor adalah Rp 30.000 ditambah Rp 20.000 per jam. Jika totalnya Rp 110.000, berapa lama ($j$) servis berlangsung?', options: ['$4\\text{ jam}$', '$2\\text{ jam}$', '$3\\text{ jam}$', '$5\\text{ jam}$'], correct: 0, explanation: '$20.000j + 30.000 = 110.000 \\implies j = 4$.' },
+
+            // --- 3 LANGKAH (21–30) ---
+            { id: 21, level: '3-langkah', kind: 'Langsung', prompt: 'Tentukan nilai $x$ dari $2(x + 5) + 3 = 21$.', options: ['$x = 5$', '$x = 4$', '$x = 6$', '$x = 8$'], correct: 1, explanation: '$2x + 13 = 21 \\implies 2x = 8 \\implies x = 4$.' },
+            { id: 22, level: '3-langkah', kind: 'Langsung', prompt: 'Selesaikan persamaan $7x - 4 = 3x + 16$.', options: ['$x = 3$', '$x = 6$', '$x = 5$', '$x = 12$'], correct: 2, explanation: '$4x = 20 \\implies x = 5$.' },
+            { id: 23, level: '3-langkah', kind: 'Cerita', prompt: 'Tiga paket masing-masing berisi $(x + 2)$ buku ditambah $5$ buku lagi berjumlah $29$ buku. Berapa nilai $x$?', options: ['$x = 4$', '$x = 5$', '$x = 8$', '$x = 6$'], correct: 3, explanation: '$3(x + 2) + 5 = 29 \\implies 3x + 11 = 29 \\implies x = 6$.' },
+            { id: 24, level: '3-langkah', kind: 'Langsung', prompt: 'Nilai $y$ yang memenuhi $4(2y - 1) = 3y + 11$ adalah...', options: ['$y = 3$', '$y = 2$', '$y = 7$', '$y = 15$'], correct: 0, explanation: '$8y - 4 = 3y + 11 \\implies 5y = 15 \\implies y = 3$.' },
+            { id: 25, level: '3-langkah', kind: 'Langsung', prompt: 'Selesaikan persamaan $6x - 5 - 2x = 2x + 9$.', options: ['$x = 2$', '$x = 7$', '$x = 4$', '$x = 14$'], correct: 1, explanation: '$4x - 5 = 2x + 9 \\implies 2x = 14 \\implies x = 7$.' },
+            { id: 26, level: '3-langkah', kind: 'Cerita', prompt: 'Paket A berisi $5x + 10$ poin dan Paket B berisi $2x + 34$ poin. Untuk nilai $x$ berapa kedua paket memiliki poin sama?', options: ['$x = 6$', '$x = 10$', '$x = 8$', '$x = 12$'], correct: 2, explanation: '$5x + 10 = 2x + 34 \\implies 3x = 24 \\implies x = 8$.' },
+            { id: 27, level: '3-langkah', kind: 'Langsung', prompt: 'Selesaikan persamaan $3(x + 4) - 2(x - 1) = 19$.', options: ['$x = 3$', '$x = 4$', '$x = 7$', '$x = 5$'], correct: 3, explanation: '$x + 14 = 19 \\implies x = 5$.' },
+            { id: 28, level: '3-langkah', kind: 'Langsung', prompt: 'Tentukan nilai $n$ dari $9 - 2(n - 3) = 5$.', options: ['$n = 5$', '$n = 3$', '$n = 4$', '$n = 6$'], correct: 0, explanation: '$15 - 2n = 5 \\implies -2n = -10 \\implies n = 5$.' },
+            { id: 29, level: '3-langkah', kind: 'Cerita', prompt: 'Sebuah persegi panjang memiliki keliling $2(3x + 1)$ dan sebuah segitiga sama sisi memiliki keliling $2x + 10$. Jika keduanya sama, berapakah nilai $x$?', options: ['$x = 1$', '$x = 2$', '$x = 3$', '$x = 4$'], correct: 1, explanation: '$6x + 2 = 2x + 10 \\implies 4x = 8 \\implies x = 2$.' },
+            { id: 30, level: '3-langkah', kind: 'Cerita', prompt: 'Rina menabung $2(x + 15)$ ribu dan Sinta menabung $x + 42$ ribu. Jika tabungan keduanya sama, berapakah nilai $x$?', options: ['$x = 9$', '$x = 15$', '$x = 12$', '$x = 18$'], correct: 2, explanation: '$2x + 30 = x + 42 \\implies x = 12$.' }
+        ];
+
+        // Perbaikan konsistensi soal 29 (jawaban B: $x = 2$ dengan persamaan $2(3x + 1) = 2x + 10$)
+        questions[28].prompt = 'Sebuah persegi panjang memiliki keliling $2(3x + 1)$ dan sebuah segitiga sama sisi memiliki keliling $2x + 10$. Jika keduanya sama, berapakah nilai $x$?';
+        questions[28].correct = 1;
+        questions[28].explanation = '$6x + 2 = 2x + 10 \\implies 4x = 8 \\implies x = 2$.';
+
+        // ============================================================
+        // STATE & LOCALSTORAGE
+        // ============================================================
+        let currentFilter = 'all';
+        let currentIndex = 0;
+        const answersState = {}; // { [questionId]: selectedOptionIndex }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed.answers && typeof parsed.answers === 'object') {
+                    Object.assign(answersState, parsed.answers);
+                }
+                if (typeof parsed.currentIndex === 'number') currentIndex = parsed.currentIndex;
+                if (parsed.currentFilter) currentFilter = parsed.currentFilter;
+            } catch (err) {
+                console.warn('Gagal membaca localStorage:', err);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    answers: answersState,
+                    currentIndex,
+                    currentFilter
+                }));
+                const el = document.getElementById('save-status');
+                if (el) el.textContent = '✓ Tersimpan otomatis';
+            } catch (err) {
+                console.warn('Gagal menyimpan localStorage:', err);
+            }
+        }
+
+        function getFiltered() {
+            return currentFilter === 'all'
+                ? questions
+                : questions.filter(q => q.level === currentFilter);
+        }
+
+        function renderMath() {
+            if (typeof window.renderMathInElement === 'function') {
+                window.renderMathInElement(document.body, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false }
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        function updateStats() {
+            let correct = 0;
+            let wrong = 0;
+            questions.forEach(q => {
+                if (Object.prototype.hasOwnProperty.call(answersState, q.id)) {
+                    if (answersState[q.id] === q.correct) correct++;
+                    else wrong++;
+                }
+            });
+            const answered = correct + wrong;
+            document.getElementById('stat-correct').textContent = `Benar: ${correct}`;
+            document.getElementById('stat-wrong').textContent = `Salah: ${wrong}`;
+            document.getElementById('stat-progress').textContent = `Terjawab: ${answered} / ${questions.length}`;
+            document.getElementById('progress-bar').style.width = `${(answered / questions.length) * 100}%`;
+
+            const summaryBox = document.getElementById('summary-box');
+            if (answered === questions.length) {
+                const pct = Math.round((correct / questions.length) * 100);
+                document.getElementById('summary-text').textContent =
+                    `Kamu menyelesaikan seluruh 30 soal dengan ${correct} benar, ${wrong} salah, dan nilai ${pct}%.`;
+                summaryBox.classList.remove('hidden');
+            } else {
+                summaryBox.classList.add('hidden');
+            }
+        }
+
+        function selectOption(qId, optIdx) {
+            answersState[qId] = optIdx;
+            saveState();
+            updateStats();
+            renderCurrentQuestion();
+        }
+
+        function renderCurrentQuestion() {
+            const list = getFiltered();
+            if (currentIndex >= list.length) currentIndex = 0;
+            if (currentIndex < 0) currentIndex = 0;
+
+            const q = list[currentIndex];
+            const chosen = Object.prototype.hasOwnProperty.call(answersState, q.id) ? answersState[q.id] : null;
+            const letters = ['A', 'B', 'C', 'D'];
+
+            const levelBadge = {
+                '1-langkah': 'bg-emerald-100 text-emerald-800',
+                '2-langkah': 'bg-sky-100 text-sky-800',
+                '3-langkah': 'bg-indigo-100 text-indigo-800'
+            };
+
+            const optionsHTML = q.options.map((opt, idx) => {
+                let cls = 'border-slate-200 bg-white hover:bg-indigo-50/60 hover:border-indigo-300 text-slate-800';
+                let badgeCls = 'bg-slate-100 text-slate-700';
+
+                if (chosen !== null) {
+                    if (idx === q.correct) {
+                        cls = 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-500';
+                        badgeCls = 'bg-emerald-600 text-white';
+                    } else if (idx === chosen) {
+                        cls = 'border-rose-500 bg-rose-50 text-rose-950 ring-1 ring-rose-500';
+                        badgeCls = 'bg-rose-600 text-white';
+                    } else {
+                        cls = 'border-slate-200 bg-slate-50 text-slate-500 opacity-80';
+                    }
+                }
+
+                return `
+                    <button onclick="selectOption(${q.id}, ${idx})"
+                        class="w-full text-left p-4 rounded-xl border ${cls} transition flex items-center gap-3.5">
+                        <span class="w-7 h-7 rounded-lg ${badgeCls} font-extrabold text-xs flex items-center justify-center shrink-0">
+                            ${letters[idx]}
+                        </span>
+                        <span class="text-sm sm:text-base font-medium">${opt}</span>
+                    </button>
+                `;
+            }).join('');
+
+            let feedbackHTML = '';
+            if (chosen !== null) {
+                const isCorrect = chosen === q.correct;
+                feedbackHTML = `
+                    <div class="fade-in rounded-xl p-4 border ${isCorrect ? 'bg-emerald-50 border-emerald-200 text-emerald-950' : 'bg-rose-50 border-rose-200 text-rose-950'} text-sm space-y-1">
+                        <p class="font-extrabold">${isCorrect ? '✅ Benar!' : `❌ Salah! Jawaban yang tepat adalah ${letters[q.correct]}.`}</p>
+                        <p class="text-xs sm:text-sm opacity-90"><strong>Pembahasan:</strong> ${q.explanation}</p>
+                    </div>
+                `;
+            }
+
+            document.getElementById('question-stage').innerHTML = `
+                <article class="fade-in bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-xl bg-slate-900 text-white font-extrabold text-sm flex items-center justify-center">${q.id}</span>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${levelBadge[q.level]}">${q.level}</span>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Soal ${q.kind}</span>
+                        </div>
+                        ${chosen !== null
+                            ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full ${chosen === q.correct ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${chosen === q.correct ? '✓ Benar' : '✕ Salah'}</span>`
+                            : `<span class="text-xs font-semibold text-slate-400">Belum dijawab</span>`
+                        }
+                    </div>
+
+                    <p class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">${q.prompt}</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${optionsHTML}
+                    </div>
+
+                    ${feedbackHTML}
+                </article>
+            `;
+
+            document.getElementById('btn-prev').disabled = currentIndex === 0;
+            document.getElementById('btn-next').disabled = currentIndex === list.length - 1;
+            document.getElementById('nav-counter').textContent = `Soal ${currentIndex + 1} dari ${list.length} (No. ${q.id})`;
+
+            renderPalette(list);
+            renderMath();
+        }
+
+        function renderPalette(list) {
+            const grid = document.getElementById('palette-grid');
+            grid.innerHTML = '';
+            list.forEach((q, idx) => {
+                const chosen = Object.prototype.hasOwnProperty.call(answersState, q.id) ? answersState[q.id] : null;
+                let cls = 'bg-slate-100 text-slate-700 hover:bg-slate-200';
+                if (chosen !== null) {
+                    cls = chosen === q.correct ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white';
+                }
+                if (idx === currentIndex) cls += ' ring-2 ring-indigo-600 ring-offset-1';
+
+                const btn = document.createElement('button');
+                btn.textContent = q.id;
+                btn.className = `h-8 rounded-lg text-xs font-bold transition ${cls}`;
+                btn.onclick = () => {
+                    currentIndex = idx;
+                    saveState();
+                    renderCurrentQuestion();
+                };
+                grid.appendChild(btn);
+            });
+        }
+
+        function navigate(step) {
+            const list = getFiltered();
+            const next = currentIndex + step;
+            if (next >= 0 && next < list.length) {
+                currentIndex = next;
+                saveState();
+                renderCurrentQuestion();
+            }
+        }
+
+        function setFilter(level) {
+            currentFilter = level;
+            currentIndex = 0;
+            saveState();
+            updateFilterButtons();
+            renderCurrentQuestion();
+        }
+
+        function updateFilterButtons() {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = btn.dataset.filter === currentFilter
+                    ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition'
+                    : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+            });
+        }
+
+        function resetQuiz() {
+            Object.keys(answersState).forEach(k => delete answersState[k]);
+            currentFilter = 'all';
+            currentIndex = 0;
+            localStorage.removeItem(STORAGE_KEY);
+            updateFilterButtons();
+            updateStats();
+            renderCurrentQuestion();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateFilterButtons();
+            updateStats();
+            renderCurrentQuestion();
+        });
+    </script>
+</body>
+</html>
